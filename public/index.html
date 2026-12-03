@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head><title>Pay Demo</title></head>
+<body>
+  <h2>Course - ₹500</h2>
+  <button id="payBtn">Pay Now</button>
+  <p id="msg"></p>
+
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+    const msg = document.getElementById('msg');
+    const payBtn = document.getElementById('payBtn');
+
+    payBtn.onclick = async () => {
+      payBtn.disabled = true;
+      msg.innerText = 'Creating order...';
+      try {
+        const res = await fetch('/api/payment/create-order', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Order creation failed');
+
+        const rzp = new Razorpay({
+          key: data.key,
+          amount: data.amount,
+          currency: 'INR',
+          name: 'My Demo Shop',
+          order_id: data.order_id,
+          handler: async function (response) {
+            const v = await fetch('/api/payment/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(response),
+            });
+            const result = await v.json();
+            msg.innerText = result.success ? '✅ Payment verified!' : '❌ Verification failed';
+            payBtn.disabled = false;
+          },
+          modal: {
+            ondismiss: () => {
+              pollStatus(data.order_id);
+              payBtn.disabled = false;
+            },
+          },
+        });
+
+        rzp.on('payment.failed', (r) => {
+          msg.innerText = '❌ ' + r.error.description;
+          payBtn.disabled = false;
+        });
+        rzp.open();
+      } catch (err) {
+        msg.innerText = '❌ ' + err.message;
+        payBtn.disabled = false;
+      }
+    };
+
+    function pollStatus(orderId, tries = 0) {
+      if (tries === 0) msg.innerText = '⏳ Checking payment status...';
+      if (tries >= 10) {
+        msg.innerText = '⚠️ Payment status pending. Please try again or check later.';
+        return;
+      }
+      setTimeout(async () => {
+        const r = await fetch('/api/payment/status/' + orderId);
+        if (!r.ok) return;
+        const { status } = await r.json();
+        if (status === 'paid') msg.innerText = '✅ Payment confirmed!';
+        else if (status === 'failed') msg.innerText = '❌ Payment failed';
+        else pollStatus(orderId, tries + 1);
+      }, 2000);
+    }
+  </script>
+</body>
+</html>
