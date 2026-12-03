@@ -48,3 +48,10 @@ To receive live Razorpay webhooks on your local machine:
 1. Expose your local port (e.g., via `ngrok http 5000`).
 2. In Razorpay Dashboard (**Account & Settings → Webhooks**), add `https://<your-domain>/api/payment/webhook`.
 3. Set the same secret in both Razorpay Dashboard and `RAZORPAY_WEBHOOK_SECRET` in `.env`, and subscribe to `payment.captured` (and optionally `payment.failed`).
+
+## Test Payment Proof (Razorpay Test Mode)
+
+Verified ₹500.00 test checkout flow with a captured payment (`pay_U7VtbzQsX2gsEV`) in Razorpay Test Mode:
+
+![Razorpay Test Payment Captured](docs/razorpay-test-payment.png)
+
